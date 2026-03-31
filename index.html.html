@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shadow vs Light — Hunter & Prey</title>
+<link href="https://fonts.googleapis.com/css2?family=Creepster&family=Cinzel+Decorative:wght@700&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --dark: #0a0a0f;
+    --deep: #0d0d1a;
+    --blood: #8b0000;
+    --fire: #ff6a00;
+    --ember: #ff3c00;
+    --gold: #f0c040;
+    --light: #fff8e7;
+    --fog: rgba(255,255,255,0.04);
+    --shadow: rgba(0,0,0,0.85);
+    --stalker-purple: #6b21a8;
+    --stalker-glow: #a855f7;
+    --survivor-amber: #d97706;
+    --survivor-glow: #fbbf24;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--dark);
+    color: var(--light);
+    font-family: 'Rajdhani', sans-serif;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* ===== SCREENS ===== */
+  .screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; }
+  .screen.active { display: flex; }
+
+  /* ===== TITLE SCREEN ===== */
+  #title-screen {
+    background: radial-gradient(ellipse at 50% 30%, #1a0a2e 0%, #0a0a0f 70%);
+    overflow: hidden;
+  }
+
+  .title-bg {
+    position: absolute; inset: 0;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='600'%3E%3Cdefs%3E%3CradialGradient id='t' cx='50%25' cy='40%25' r='60%25'%3E%3Cstop offset='0%25' stop-color='%23200a40' stop-opacity='0.8'/%3E%3Cstop offset='100%25' stop-color='%230a0a0f' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect fill='url(%23t)' width='800' height='600'/%3E%3C/svg%3E") center/cover;
+  }
+
+  .stars { position: absolute; inset: 0; }
+  .star {
+    position: absolute;
+    background: white;
+    border-radius: 50%;
+    animation: twinkle 3s infinite alternate;
+  }
+
+  @keyframes twinkle { from { opacity: 0.2; } to { opacity: 1; } }
+
+  .forest-silhouette {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 45%;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 300'%3E%3Cpolygon points='0,300 0,180 50,80 100,180 130,60 170,180 200,40 250,180 280,90 310,180 360,30 400,180 420,70 450,180 490,50 520,180 560,100 580,180 620,20 670,180 700,60 730,180 770,40 810,180 850,80 880,180 910,50 950,180 980,70 1010,180 1060,30 1110,180 1140,60 1180,180 1200,100 1200,300' fill='%230a0c0a'/%3E%3C/svg%3E") bottom/cover no-repeat;
+    z-index: 1;
+  }
+
+  .moon {
+    position: absolute; top: 8%; right: 15%;
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fffde7, #ffd54f);
+    box-shadow: 0 0 40px 15px rgba(255,213,79,0.3), 0 0 80px 30px rgba(255,213,79,0.1);
+    animation: moonPulse 4s infinite alternate;
+  }
+  @keyframes moonPulse { from { box-shadow: 0 0 40px 15px rgba(255,213,79,0.3); } to { box-shadow: 0 0 60px 25px rgba(255,213,79,0.5); } }
+
+  .title-content { position: relative; z-index: 2; text-align: center; }
+
+  .game-title {
+    font-family: 'Cinzel Decorative', cursive;
+    font-size: clamp(2rem, 6vw, 4.5rem);
+    background: linear-gradient(180deg, #ffffff 0%, #ffd54f 40%, #ff6a00 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+    line-height: 1.1;
+    filter: drop-shadow(0 0 20px rgba(255,213,79,0.6));
+    animation: titleGlow 3s ease-in-out infinite alternate;
+  }
+
+  @keyframes titleGlow {
+    from { filter: drop-shadow(0 0 10px rgba(255,180,0,0.4)); }
+    to   { filter: drop-shadow(0 0 30px rgba(255,180,0,0.9)); }
+  }
+
+  .subtitle {
+    font-family: 'Creepster', cursive;
+    font-size: clamp(1rem, 3vw, 1.8rem);
+    color: #a855f7;
+    letter-spacing: 4px;
+    margin-top: 8px;
+    text-shadow: 0 0 20px rgba(168,85,247,0.8);
+  }
+
+  .vs-divider {
+    margin: 20px auto;
+    display: flex; align-items: center; gap: 16px;
+    width: fit-content;
+  }
+
+  .vs-line { width: 80px; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,200,0,0.5)); }
+  .vs-text { font-family: 'Creepster', cursive; font-size: 1.4rem; color: var(--gold); letter-spacing: 3px; }
+
+  .role-cards {
+    display: flex; gap: 24px; margin: 24px 0;
+    flex-wrap: wrap; justify-content: center;
+  }
+
+  .role-card {
+    width: 180px; padding: 20px 16px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative; overflow: hidden;
+    border: 2px solid transparent;
+  }
+
+  .role-card.survivor {
+    background: linear-gradient(135deg, #1a1000 0%, #2d1a00 100%);
+    border-color: rgba(251,191,36,0.3);
+  }
+
+  .role-card.stalker {
+    background: linear-gradient(135deg, #0d0018 0%, #1a0030 100%);
+    border-color: rgba(168,85,247,0.3);
+  }
+
+  .role-card:hover { transform: translateY(-6px) scale(1.03); }
+  .role-card.survivor:hover { border-color: var(--survivor-glow); box-shadow: 0 0 30px rgba(251,191,36,0.3); }
+  .role-card.stalker:hover { border-color: var(--stalker-glow); box-shadow: 0 0 30px rgba(168,85,247,0.4); }
+  .role-card.selected.survivor { border-color: var(--survivor-glow); box-shadow: 0 0 40px rgba(251,191,36,0.5); }
+  .role-card.selected.stalker { border-color: var(--stalker-glow); box-shadow: 0 0 40px rgba(168,85,247,0.6); }
+
+  .role-icon { font-size: 3rem; margin-bottom: 8px; display: block; }
+  .role-name { font-family: 'Cinzel Decorative', cursive; font-size: 0.9rem; margin-bottom: 6px; }
+  .role-card.survivor .role-name { color: var(--survivor-glow); }
+  .role-card.stalker .role-name { color: var(--stalker-glow); }
+  .role-desc { font-size: 0.75rem; color: rgba(255,255,255,0.6); line-height: 1.4; }
+
+  .difficulty-row {
+    display: flex; gap: 10px; margin: 16px 0;
+    justify-content: center;
+  }
+
+  .diff-btn {
+    padding: 8px 18px;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.05);
+    color: rgba(255,255,255,0.6);
+    cursor: pointer;
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 600; font-size: 0.85rem;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+
+  .diff-btn.active { border-color: var(--gold); color: var(--gold); background: rgba(240,192,64,0.1); }
+  .diff-btn:hover { border-color: rgba(255,255,255,0.4); color: white; }
+
+  .start-btn {
+    padding: 14px 48px;
+    font-family: 'Cinzel Decorative', cursive;
+    font-size: 1.1rem;
+    border-radius: 8px;
+    border: 2px solid var(--gold);
+    background: linear-gradient(135deg, #3d2000, #1a0a00);
+    color: var(--gold);
+    cursor: pointer;
+    letter-spacing: 2px;
+    margin-top: 16px;
+    transition: all 0.3s;
+    box-shadow: 0 0 20px rgba(240,192,64,0.2), inset 0 0 20px rgba(240,192,64,0.05);
+  }
+
+  .start-btn:hover {
+    background: linear-gradient(135deg, #5a3000, #2d1200);
+    box-shadow: 0 0 40px rgba(240,192,64,0.5), inset 0 0 30px rgba(240,192,64,0.1);
+    transform: scale(1.04);
+  }
+
+  /* ===== GAME SCREEN ===== */
+  #game-screen { background: #000; padding: 0; justify-content: flex-start; }
+
+  #game-canvas {
+    position: absolute; inset: 0;
+    cursor: none;
+  }
+
+  .game-ui {
+    position: absolute; inset: 0; pointer-events: none; z-index: 10;
+  }
+
+  /* HUD */
+  .hud-top {
+    position: absolute; top: 0; left: 0; right: 0;
+    padding: 10px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: linear-gradient(180deg, rgba(0,0,0,0.8) 0%, transparent 100%);
+  }
+
+  .hud-timer {
+    font-family: 'Cinzel Decorative', cursive;
+    font-size: 1.6rem;
+    color: white;
+    text-shadow: 0 0 10px rgba(255,255,255,0.5);
+  }
+
+  .hud-timer.danger { color: #ff4444; animation: dangerPulse 0.5s infinite alternate; }
+  @keyframes dangerPulse { from { text-shadow: 0 0 10px red; } to { text-shadow: 0 0 30px red; } }
+
+  .hud-role {
+    font-family: 'Creepster', cursive;
+    font-size: 1.2rem;
+    letter-spacing: 2px;
+  }
+
+  .hud-bars {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    padding: 10px 16px 16px;
+    background: linear-gradient(0deg, rgba(0,0,0,0.85) 0%, transparent 100%);
+    display: flex; align-items: flex-end; justify-content: space-between;
+  }
+
+  .bar-group { display: flex; flex-direction: column; gap: 5px; min-width: 180px; }
+
+  .bar-label {
+    font-size: 0.7rem; font-weight: 700;
+    letter-spacing: 1.5px; color: rgba(255,255,255,0.7);
+    text-transform: uppercase;
+  }
+
+  .bar-track {
+    height: 10px; border-radius: 5px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.15);
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%; border-radius: 5px;
+    transition: width 0.3s ease, background 0.3s;
+  }
+
+  .bar-hp .bar-fill { background: linear-gradient(90deg, #ef4444, #f87171); }
+  .bar-hp .bar-fill.low { background: linear-gradient(90deg, #7f1d1d, #ef4444); animation: barPulse 0.5s infinite alternate; }
+  .bar-hunger .bar-fill { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+  .bar-torch .bar-fill { background: linear-gradient(90deg, #f97316, #fbbf24); }
+  .bar-energy .bar-fill { background: linear-gradient(90deg, #8b5cf6, #a78bfa); }
+
+  @keyframes barPulse { from { opacity: 0.7; } to { opacity: 1; } }
+
+  .action-btns {
+    display: flex; flex-direction: column; gap: 6px;
+    pointer-events: all;
+  }
+
+  .act-btn {
+    padding: 8px 14px;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(0,0,0,0.6);
+    color: white;
+    cursor: pointer;
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700; font-size: 0.8rem;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+    text-align: left;
+  }
+
+  .act-btn:hover { background: rgba(255,255,255,0.15); transform: translateX(-2px); }
+  .act-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+  .act-btn.survivor-btn { border-color: rgba(251,191,36,0.4); }
+  .act-btn.stalker-btn { border-color: rgba(168,85,247,0.4); }
+  .act-btn.survivor-btn:hover { border-color: var(--survivor-glow); box-shadow: 0 0 10px rgba(251,191,36,0.3); }
+  .act-btn.stalker-btn:hover { border-color: var(--stalker-glow); box-shadow: 0 0 10px rgba(168,85,247,0.3); }
+
+  .inventory {
+    display: flex; gap: 8px;
+    pointer-events: none;
+  }
+
+  .inv-item {
+    width: 44px; height: 44px;
+    border-radius: 8px;
+    background: rgba(0,0,0,0.7);
+    border: 1px solid rgba(255,255,255,0.2);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    font-size: 1.2rem;
+    gap: 1px;
+  }
+
+  .inv-count { font-size: 0.65rem; color: rgba(255,255,255,0.7); font-weight: 700; }
+
+  /* Danger overlay */
+  .danger-overlay {
+    position: absolute; inset: 0;
+    border: 6px solid transparent;
+    pointer-events: none;
+    transition: border-color 0.3s;
+    border-radius: 0;
+  }
+
+  .danger-overlay.near { border-color: rgba(255,0,0,0.5); box-shadow: inset 0 0 60px rgba(255,0,0,0.25); animation: dangerFlicker 0.6s infinite alternate; }
+  @keyframes dangerFlicker { from { box-shadow: inset 0 0 40px rgba(255,0,0,0.2); } to { box-shadow: inset 0 0 80px rgba(255,0,0,0.5); } }
+
+  .event-log {
+    position: absolute; top: 60px; left: 16px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+
+  .event-msg {
+    font-size: 0.78rem; font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 4px;
+    background: rgba(0,0,0,0.7);
+    border-left: 3px solid var(--gold);
+    animation: fadeMsg 3s forwards;
+    max-width: 260px;
+  }
+
+  @keyframes fadeMsg { 0%{opacity:0;transform:translateX(-10px)} 10%{opacity:1;transform:translateX(0)} 80%{opacity:1} 100%{opacity:0} }
+
+  /* ===== END SCREEN ===== */
+  #end-screen {
+    background: radial-gradient(ellipse at 50% 30%, #0d0d1a 0%, #000 80%);
+    overflow: hidden;
+  }
+
+  .end-content { text-align: center; z-index: 2; max-width: 520px; padding: 30px; }
+
+  .end-badge {
+    font-size: 5rem; margin-bottom: 16px;
+    filter: drop-shadow(0 0 20px rgba(255,213,79,0.8));
+    animation: badgeBounce 1s ease-out;
+  }
+
+  @keyframes badgeBounce { from { transform: scale(0) rotate(-30deg); opacity: 0; } 70% { transform: scale(1.15) rotate(5deg); } to { transform: scale(1) rotate(0); opacity: 1; } }
+
+  .end-title {
+    font-family: 'Cinzel Decorative', cursive;
+    font-size: clamp(1.5rem, 5vw, 3rem);
+    margin-bottom: 8px;
+  }
+
+  .end-title.win { color: #fbbf24; text-shadow: 0 0 30px rgba(251,191,36,0.7); }
+  .end-title.lose { color: #a855f7; text-shadow: 0 0 30px rgba(168,85,247,0.7); }
+
+  .end-flavor {
+    font-size: 1.1rem;
+    color: rgba(255,255,255,0.7);
+    margin-bottom: 24px;
+    font-style: italic;
+    line-height: 1.6;
+  }
+
+  .end-stats {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 12px; margin-bottom: 28px;
+  }
+
+  .end-stat {
+    padding: 12px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+
+  .stat-val { font-size: 1.6rem; font-weight: 700; color: var(--gold); }
+  .stat-lbl { font-size: 0.7rem; color: rgba(255,255,255,0.5); letter-spacing: 1px; text-transform: uppercase; }
+
+  .end-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+  .end-btn {
+    padding: 12px 28px;
+    border-radius: 8px;
+    font-family: 'Cinzel Decorative', cursive;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.3s;
+    letter-spacing: 1px;
+  }
+
+  .end-btn.primary {
+    background: linear-gradient(135deg, #92400e, #3d1a00);
+    border: 2px solid var(--gold);
+    color: var(--gold);
+  }
+
+  .end-btn.secondary {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: rgba(255,255,255,0.7);
+  }
+
+  .end-btn:hover { transform: scale(1.05); filter: brightness(1.2); }
+
+  /* particles */
+  .particle {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: floatUp linear forwards;
+  }
+
+  @keyframes floatUp {
+    from { transform: translateY(0) scale(1); opacity: 0.8; }
+    to { transform: translateY(-120px) scale(0); opacity: 0; }
+  }
+
+  /* fog of war overlay canvas */
+  #fow-canvas { position: absolute; inset: 0; pointer-events: none; }
+
+  /* Mobile hint */
+  .mobile-hint {
+    position: absolute; top: 65px; right: 12px;
+    font-size: 0.65rem; color: rgba(255,255,255,0.35);
+    letter-spacing: 0.5px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== TITLE SCREEN ===== -->
+<div class="screen active" id="title-screen">
+  <div class="title-bg"></div>
+  <div class="stars" id="stars"></div>
+  <div class="moon"></div>
+  <div class="forest-silhouette"></div>
+
+  <div class="title-content">
+    <div class="game-title">SHADOW<br>vs LIGHT</div>
+    <div class="subtitle">HUNTER &amp; PREY</div>
+
+    <div class="vs-divider">
+      <div class="vs-line" style="transform:scaleX(-1)"></div>
+      <div class="vs-text">CHOOSE YOUR FATE</div>
+      <div class="vs-line"></div>
+    </div>
+
+    <div class="role-cards">
+      <div class="role-card survivor" id="card-survivor" onclick="selectRole('survivor')">
+        <span class="role-icon">🔦</span>
+        <div class="role-name">SURVIVOR</div>
+        <div class="role-desc">Gather resources. Set traps. Stay in the light. Survive until dawn.</div>
+      </div>
+      <div class="role-card stalker" id="card-stalker" onclick="selectRole('stalker')">
+        <span class="role-icon">👁️</span>
+        <div class="role-name">STALKER</div>
+        <div class="role-desc">A shadow monster. Hunt through darkness. Kill before morning comes.</div>
+      </div>
+    </div>
+
+    <div class="difficulty-row">
+      <button class="diff-btn active" onclick="setDiff(this,'novice')">NOVICE</button>
+      <button class="diff-btn" onclick="setDiff(this,'survivor')">SURVIVOR</button>
+      <button class="diff-btn" onclick="setDiff(this,'nightmare')">NIGHTMARE</button>
+    </div>
+
+    <button class="start-btn" onclick="startGame()">BEGIN THE HUNT</button>
+  </div>
+</div>
+
+<!-- ===== GAME SCREEN ===== -->
+<div class="screen" id="game-screen">
+  <canvas id="game-canvas"></canvas>
+  <canvas id="fow-canvas"></canvas>
+
+  <div class="game-ui">
+    <!-- Danger overlay -->
+    <div class="danger-overlay" id="danger-overlay"></div>
+
+    <!-- Top HUD -->
+    <div class="hud-top">
+      <div class="hud-timer" id="hud-timer">03:00</div>
+      <div class="hud-role" id="hud-role">🔦 SURVIVOR</div>
+    </div>
+
+    <!-- Event log -->
+    <div class="event-log" id="event-log"></div>
+
+    <!-- Mobile hint -->
+    <div class="mobile-hint">TAP TO MOVE • BUTTONS TO ACT</div>
+
+    <!-- Bottom HUD -->
+    <div class="hud-bars">
+      <div class="bar-group" id="bars-left">
+        <!-- bars injected by JS -->
+      </div>
+
+      <div class="inventory" id="inventory">
+        <!-- items injected by JS -->
+      </div>
+
+      <div class="action-btns" id="action-btns">
+        <!-- buttons injected by JS -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== END SCREEN ===== -->
+<div class="screen" id="end-screen">
+  <div class="forest-silhouette" style="opacity:0.3"></div>
+  <div class="end-content">
+    <div class="end-badge" id="end-badge">🏆</div>
+    <div class="end-title" id="end-title">YOU SURVIVED!</div>
+    <div class="end-flavor" id="end-flavor">The dawn light broke through the trees...</div>
+    <div class="end-stats" id="end-stats"></div>
+    <div class="end-btns">
+      <button class="end-btn primary" onclick="goTitle()">PLAY AGAIN</button>
+      <button class="end-btn secondary" onclick="switchRole()">SWITCH ROLE</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// =============================
+// STATE
+// =============================
+let role = 'survivor';
+let difficulty = 'novice';
+let gameRunning = false;
+let animId;
+
+const CANVAS_W = 900;
+const CANVAS_H = 560;
+const NIGHT_DURATION = 180; // seconds
+let timeLeft = NIGHT_DURATION;
+let lastTick = 0;
+
+// Difficulty multipliers
+const DIFF = {
+  novice:    { stalkerSpeed: 1.2, stalkerDamage: 0.4, hungerRate: 0.3, torchDrain: 0.5, aiAggression: 0.3 },
+  survivor:  { stalkerSpeed: 1.8, stalkerDamage: 0.7, hungerRate: 0.6, torchDrain: 0.8, aiAggression: 0.6 },
+  nightmare: { stalkerSpeed: 2.4, stalkerDamage: 1.2, hungerRate: 1.0, torchDrain: 1.2, aiAggression: 0.9 },
+};
+
+// Player
+const player = {
+  x: 100, y: 260,
+  w: 28, h: 28,
+  speed: 2.5,
+  hp: 100, maxHp: 100,
+  hunger: 100,
+  torch: 100,
+  energy: 100, maxEnergy: 100,
+  inv: { food: 2, battery: 1, wood: 0, herb: 0 },
+  hidden: false,
+  flareActive: false,
+  flareTimer: 0,
+  rageModeActive: false,
+  rageTimer: 0,
+  shadowStep: false,
+  shadowStepTimer: 0,
+  cooldowns: {},
+  stunned: 0,
+};
+
+// AI Stalker / Survivor
+const ai = {
+  x: 750, y: 260,
+  w: 28, h: 28,
+  speed: 2.2,
+  hp: 100, maxHp: 100,
+  energy: 100,
+  state: 'wander',
+  targetX: 450, targetY: 260,
+  wanderTimer: 0,
+  attackCooldown: 0,
+  lastSeenX: -1, lastSeenY: -1,
+  alertLevel: 0,
+};
+
+// World objects
+let resources = [];
+let traps = [];
+let campfires = [];
+let hideSpots = [];
+let particles = [];
+let events = [];
+
+// Input
+const keys = {};
+let mouseX = 0, mouseY = 0;
+
+// Canvas refs
+let canvas, ctx, fowCanvas, fowCtx;
+
+// Game stats
+let stats = {
+  resourcesGathered: 0,
+  trapsSet: 0,
+  timeAlive: 0,
+  damageDealt: 0,
+  damageTaken: 0,
+};
+
+// =============================
+// TITLE UI
+// =============================
+function initStars() {
+  const container = document.getElementById('stars');
+  container.innerHTML = '';
+  for (let i = 0; i < 80; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random() * 2.5 + 0.5;
+    s.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${Math.random()*100}%;
+      top:${Math.random()*70}%;
+      animation-delay:${Math.random()*3}s;
+      animation-duration:${2+Math.random()*3}s;
+    `;
+    container.appendChild(s);
+  }
+}
+
+function selectRole(r) {
+  role = r;
+  document.getElementById('card-survivor').classList.toggle('selected', r === 'survivor');
+  document.getElementById('card-stalker').classList.toggle('selected', r === 'stalker');
+}
+
+function setDiff(btn, d) {
+  difficulty = d;
+  document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// =============================
+// GAME INIT
+// =============================
+function startGame() {
+  if (!role) { selectRole('survivor'); }
+
+  // Reset
+  timeLeft = NIGHT_DURATION;
+  Object.assign(player, {
+    x: role==='survivor' ? 80 : 800,
+    y: 260,
+    hp: 100, maxHp: 100,
+    hunger: 100,
+    torch: role==='survivor' ? 100 : 0,
+    energy: 100, maxEnergy: 100,
+    inv: { food: 2, battery: 1, wood: 0, herb: 0 },
+    hidden: false, flareActive: false, flareTimer: 0,
+    rageModeActive: false, rageTimer: 0,
+    shadowStep: false, shadowStepTimer: 0,
+    cooldowns: { gather: 0, trap: 0, hide: 0, flare: 0, lunge: 0, shadowStep: 0, shriek: 0, extinguish: 0, rage: 0 },
+    stunned: 0,
+  });
+  Object.assign(ai, {
+    x: role==='survivor' ? 800 : 80,
+    y: 260,
+    hp: 100, maxHp: 100,
+    energy: 100,
+    state: 'wander',
+    targetX: 450, targetY: 260,
+    wanderTimer: 0,
+    attackCooldown: 0,
+    lastSeenX: -1, lastSeenY: -1,
+    alertLevel: 0,
+  });
+  stats = { resourcesGathered:0, trapsSet:0, timeAlive:0, damageDealt:0, damageTaken:0 };
+  resources = []; traps = []; campfires = []; hideSpots = []; particles = []; events = [];
+  lastTick = 0;
+
+  generateWorld();
+  buildUI();
+  showScreen('game-screen');
+  gameRunning = true;
+  requestAnimationFrame(gameLoop);
+  startListeners();
+}
+
+function generateWorld() {
+  // Campfires
+  for (let i = 0; i < 4; i++) {
+    campfires.push({
+      x: 150 + i * 190 + Math.random()*60,
+      y: 120 + Math.random() * 320,
+      radius: 90, fuel: 100, lit: true,
+    });
+  }
+
+  // Resources
+  const rTypes = ['food','battery','wood','herb'];
+  const rEmoji = { food:'🍖', battery:'🔋', wood:'🪵', herb:'🌿' };
+  for (let i = 0; i < 16; i++) {
+    const t = rTypes[Math.floor(Math.random()*rTypes.length)];
+    resources.push({
+      x: 60 + Math.random() * (CANVAS_W - 120),
+      y: 60 + Math.random() * (CANVAS_H - 120),
+      type: t, emoji: rEmoji[t],
+      collected: false,
+    });
+  }
+
+  // Hide spots
+  const hPositions = [[140,120],[300,400],[550,150],[700,380],[200,280],[620,280]];
+  for (const [x,y] of hPositions) {
+    hideSpots.push({ x, y, w:48, h:32 });
+  }
+}
+
+function buildUI() {
+  buildBars();
+  buildActions();
+  updateInventory();
+  const roleLabel = role === 'survivor'
+    ? '<span style="color:#fbbf24">🔦 SURVIVOR</span>'
+    : '<span style="color:#a855f7">👁️ STALKER</span>';
+  document.getElementById('hud-role').innerHTML = roleLabel;
+}
+
+function buildBars() {
+  const el = document.getElementById('bars-left');
+  if (role === 'survivor') {
+    el.innerHTML = `
+      <div class="bar-label">❤️ Health</div>
+      <div class="bar-track bar-hp"><div class="bar-fill" id="bar-hp" style="width:100%"></div></div>
+      <div class="bar-label">🍗 Hunger</div>
+      <div class="bar-track bar-hunger"><div class="bar-fill" id="bar-hunger" style="width:100%"></div></div>
+      <div class="bar-label">🔦 Torch</div>
+      <div class="bar-track bar-torch"><div class="bar-fill" id="bar-torch" style="width:100%"></div></div>
+    `;
+  } else {
+    el.innerHTML = `
+      <div class="bar-label">❤️ Health</div>
+      <div class="bar-track bar-hp"><div class="bar-fill" id="bar-hp" style="width:100%"></div></div>
+      <div class="bar-label">⚡ Energy</div>
+      <div class="bar-track bar-energy"><div class="bar-fill" id="bar-energy" style="width:100%"></div></div>
+    `;
+  }
+}
+
+function buildActions() {
+  const el = document.getElementById('action-btns');
+  if (role === 'survivor') {
+    el.innerHTML = `
+      <button class="act-btn survivor-btn" id="btn-gather" onclick="doAction('gather')">🌾 Gather [G]</button>
+      <button class="act-btn survivor-btn" id="btn-trap"   onclick="doAction('trap')">🪤 Set Trap [T]</button>
+      <button class="act-btn survivor-btn" id="btn-eat"    onclick="doAction('eat')">🍖 Eat Food [E]</button>
+      <button class="act-btn survivor-btn" id="btn-battery" onclick="doAction('battery')">🔋 Recharge [R]</button>
+      <button class="act-btn survivor-btn" id="btn-hide"   onclick="doAction('hide')">🌿 Hide [H]</button>
+      <button class="act-btn survivor-btn" id="btn-flare"  onclick="doAction('flare')">🌟 Flare [F]</button>
+    `;
+  } else {
+    el.innerHTML = `
+      <button class="act-btn stalker-btn" id="btn-lunge"    onclick="doAction('lunge')">⚡ Lunge [G]</button>
+      <button class="act-btn stalker-btn" id="btn-shadowstep" onclick="doAction('shadowStep')">🌑 Shadow Step [T]</button>
+      <button class="act-btn stalker-btn" id="btn-shriek"   onclick="doAction('shriek')">💀 Shriek [E]</button>
+      <button class="act-btn stalker-btn" id="btn-extinguish" onclick="doAction('extinguish')">🕯️ Extinguish [R]</button>
+      <button class="act-btn stalker-btn" id="btn-rage"     onclick="doAction('rage')">🔴 Dark Rage [H]</button>
+    `;
+  }
+}
+
+function updateInventory() {
+  if (role !== 'survivor') { document.getElementById('inventory').innerHTML = ''; return; }
+  const inv = player.inv;
+  document.getElementById('inventory').innerHTML = `
+    <div class="inv-item"><span>🍖</span><span class="inv-count">${inv.food}</span></div>
+    <div class="inv-item"><span>🔋</span><span class="inv-count">${inv.battery}</span></div>
+    <div class="inv-item"><span>🪵</span><span class="inv-count">${inv.wood}</span></div>
+    <div class="inv-item"><span>🌿</span><span class="inv-count">${inv.herb}</span></div>
+  `;
+}
+
+// =============================
+// ACTIONS
+// =============================
+function doAction(action) {
+  if (!gameRunning || player.stunned > 0) return;
+  const now = performance.now();
+  if (player.cooldowns[action] && player.cooldowns[action] > now) return;
+
+  if (role === 'survivor') {
+    switch(action) {
+      case 'gather': gatherResource(); player.cooldowns.gather = now + 1200; break;
+      case 'trap':
+        if (player.inv.wood >= 1) {
+          traps.push({ x: player.x, y: player.y, triggered: false, sprungTimer: 0 });
+          player.inv.wood--;
+          player.cooldowns.trap = now + 2000;
+          addEvent('🪤 Trap set!');
+          stats.trapsSet++;
+        } else addEvent('❌ Need wood to set trap');
+        break;
+      case 'eat':
+        if (player.inv.food > 0) { player.hunger = Math.min(100, player.hunger + 35); player.inv.food--; addEvent('🍖 Hunger restored!'); }
+        else addEvent('❌ No food!');
+        break;
+      case 'battery':
+        if (player.inv.battery > 0) { player.torch = Math.min(100, player.torch + 50); player.inv.battery--; addEvent('🔋 Torch recharged!'); }
+        else addEvent('❌ No batteries!');
+        break;
+      case 'hide':
+        player.hidden = !player.hidden;
+        player.cooldowns.hide = now + 3000;
+        addEvent(player.hidden ? '🌿 Hiding in brush...' : '🌿 You stepped out');
+        break;
+      case 'flare':
+        player.flareActive = true; player.flareTimer = 5;
+        player.cooldowns.flare = now + 20000;
+        addEvent('🌟 Emergency flare!');
+        break;
+    }
+  } else {
+    switch(action) {
+      case 'lunge':
+        if (player.energy >= 20) {
+          const dist = Math.hypot(ai.x - player.x, ai.y - player.y);
+          if (dist < 120) {
+            ai.hp -= DIFF[difficulty].stalkerDamage * 35;
+            stats.damageDealt += DIFF[difficulty].stalkerDamage * 35;
+            player.energy -= 20;
+            addEvent('⚡ LUNGE HIT! -35hp to Survivor');
+            spawnParticles(ai.x, ai.y, '#ff4444', 8);
+          } else addEvent('⚡ Lunge missed — too far!');
+          player.cooldowns.lunge = now + 4000;
+        } else addEvent('❌ Not enough energy!');
+        break;
+      case 'shadowStep':
+        if (player.energy >= 15) {
+          const angle = Math.random() * Math.PI * 2;
+          player.x = Math.max(20, Math.min(CANVAS_W-20, ai.x + Math.cos(angle)*100));
+          player.y = Math.max(20, Math.min(CANVAS_H-20, ai.y + Math.sin(angle)*100));
+          player.shadowStep = true; player.shadowStepTimer = 1.5;
+          player.energy -= 15;
+          player.cooldowns.shadowStep = now + 6000;
+          addEvent('🌑 Shadow Step! Teleported near Survivor');
+        } else addEvent('❌ Not enough energy!');
+        break;
+      case 'shriek':
+        if (player.energy >= 25) {
+          ai.stunned = 2;
+          player.energy -= 25;
+          player.cooldowns.shriek = now + 8000;
+          addEvent('💀 Terror Shriek! Survivor stunned!');
+        } else addEvent('❌ Not enough energy!');
+        break;
+      case 'extinguish':
+        // Find nearest lit campfire
+        let nearest = null, nearDist = Infinity;
+        for (const cf of campfires) {
+          if (!cf.lit) continue;
+          const d = Math.hypot(cf.x - player.x, cf.y - player.y);
+          if (d < nearDist) { nearDist = d; nearest = cf; }
+        }
+        if (nearest && nearDist < 120) {
+          nearest.lit = false; nearest.fuel = 0;
+          player.cooldowns.extinguish = now + 5000;
+          addEvent('🕯️ Campfire extinguished!');
+        } else addEvent('❌ No campfire nearby!');
+        break;
+      case 'rage':
+        if (player.energy >= 30) {
+          player.rageModeActive = true; player.rageTimer = 5;
+          player.energy -= 30;
+          player.cooldowns.rage = now + 15000;
+          addEvent('🔴 DARK RAGE ACTIVATED!');
+        } else addEvent('❌ Not enough energy!');
+        break;
+    }
+  }
+  updateInventory();
+}
+
+function gatherResource() {
+  for (const r of resources) {
+    if (r.collected) continue;
+    const dist = Math.hypot(r.x - player.x, r.y - player.y);
+    if (dist < 55) {
+      r.collected = true;
+      player.inv[r.type]++;
+      stats.resourcesGathered++;
+      addEvent(`🌾 Gathered ${r.emoji} ${r.type}!`);
+      spawnParticles(r.x, r.y, '#fbbf24', 5);
+      updateInventory();
+      return;
+    }
+  }
+  addEvent('❌ Nothing to gather nearby');
+}
+
+// =============================
+// GAME LOOP
+// =============================
+function gameLoop(ts) {
+  if (!gameRunning) return;
+  const dt = lastTick ? Math.min((ts - lastTick) / 1000, 0.05) : 0.016;
+  lastTick = ts;
+
+  update(dt);
+  render();
+
+  animId = requestAnimationFrame(gameLoop);
+}
+
+function update(dt) {
+  // Click / tap to move
+  if (player._clickTargetX !== undefined && player.stunned <= 0) {
+    const dx = player._clickTargetX - player.x;
+    const dy = player._clickTargetY - player.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 4) {
+      const spd = player.speed * (player.rageModeActive ? 1.6 : 1);
+      player.x = Math.max(14, Math.min(CANVAS_W-14, player.x + (dx/dist)*spd));
+      player.y = Math.max(14, Math.min(CANVAS_H-14, player.y + (dy/dist)*spd));
+    } else {
+      player._clickTargetX = undefined;
+    }
+  }
+
+  // Timer
+  timeLeft -= dt;
+  stats.timeAlive += dt;
+
+  if (timeLeft <= 0) {
+    if (role === 'survivor') endGame(true, 'survived');
+    else endGame(false, 'timeout');
+    return;
+  }
+
+  // Stunned
+  if (player.stunned > 0) player.stunned -= dt;
+  if (ai.stunned > 0) ai.stunned -= dt;
+
+  // Player movement
+  if (player.stunned <= 0) {
+    let dx = 0, dy = 0;
+    if (keys['ArrowLeft']  || keys['a'] || keys['A']) dx -= 1;
+    if (keys['ArrowRight'] || keys['d'] || keys['D']) dx += 1;
+    if (keys['ArrowUp']    || keys['w'] || keys['W']) dy -= 1;
+    if (keys['ArrowDown']  || keys['s'] || keys['S']) dy += 1;
+
+    if (dx || dy) {
+      const len = Math.hypot(dx, dy);
+      const spd = player.speed * (player.rageModeActive ? 1.6 : 1);
+      player.x = Math.max(14, Math.min(CANVAS_W-14, player.x + (dx/len)*spd));
+      player.y = Math.max(14, Math.min(CANVAS_H-14, player.y + (dy/len)*spd));
+    }
+  }
+
+  // Keyboard shortcuts for actions
+  if (keys['g'] || keys['G']) { doAction('gather'); keys['g'] = keys['G'] = false; }
+  if (keys['t'] || keys['T']) { doAction('trap'); keys['t'] = keys['T'] = false; }
+  if (keys['e'] || keys['E']) { doAction('eat'); keys['e'] = keys['E'] = false; }
+  if (keys['r'] || keys['R']) { doAction('battery'); keys['r'] = keys['R'] = false; }
+  if (keys['h'] || keys['H']) { doAction('hide'); keys['h'] = keys['H'] = false; }
+  if (keys['f'] || keys['F']) { doAction('flare'); keys['f'] = keys['F'] = false; }
+
+  // Survivor-specific updates
+  if (role === 'survivor') updateSurvivor(dt);
+  else updateStalker(dt);
+
+  // AI
+  updateAI(dt);
+
+  // Traps
+  for (const trap of traps) {
+    if (trap.triggered) {
+      trap.sprungTimer -= dt;
+      continue;
+    }
+    if (role === 'survivor') {
+      // Trap hits stalker AI
+      const dist = Math.hypot(ai.x - trap.x, ai.y - trap.y);
+      if (dist < 20) {
+        trap.triggered = true; trap.sprungTimer = 2;
+        ai.stunned = 3;
+        ai.hp -= 20;
+        addEvent('🪤 TRAP SPRUNG! Stalker stunned!');
+        spawnParticles(trap.x, trap.y, '#ff6a00', 10);
+      }
+    }
+  }
+
+  // Campfire fuel
+  for (const cf of campfires) {
+    if (!cf.lit) continue;
+    cf.fuel = Math.max(0, cf.fuel - dt * 1.5);
+    if (cf.fuel <= 0) cf.lit = false;
+  }
+
+  // Flare
+  if (player.flareActive) {
+    player.flareTimer -= dt;
+    if (player.flareTimer <= 0) player.flareActive = false;
+  }
+
+  // Rage
+  if (player.rageModeActive) {
+    player.rageTimer -= dt;
+    if (player.rageTimer <= 0) player.rageModeActive = false;
+  }
+  if (player.shadowStepTimer > 0) player.shadowStepTimer -= dt;
+
+  // Particles
+  particles = particles.filter(p => p.life > 0);
+  for (const p of particles) { p.x += p.vx; p.y += p.vy; p.life -= dt; p.vy -= 0.05; }
+
+  // Proximity danger (survivor perspective)
+  const playerToAI = Math.hypot(ai.x - player.x, ai.y - player.y);
+  const ov = document.getElementById('danger-overlay');
+  if (playerToAI < 140) ov.classList.add('near');
+  else ov.classList.remove('near');
+
+  // Cooldown UI
+  updateCooldownBtns();
+  updateBars();
+  updateTimer();
+
+  // Win/lose checks
+  if (player.hp <= 0) {
+    if (role === 'survivor') endGame(false, 'killed');
+    else endGame(false, 'stalker_dead');
+    return;
+  }
+  if (ai.hp <= 0) {
+    if (role === 'survivor') endGame(true, 'stalker_killed');
+    else endGame(true, 'prey_killed');
+    return;
+  }
+}
+
+function updateSurvivor(dt) {
+  const diff = DIFF[difficulty];
+
+  // Torch drain
+  player.torch = Math.max(0, player.torch - diff.torchDrain * dt * 4);
+
+  // Hunger
+  player.hunger = Math.max(0, player.hunger - diff.hungerRate * dt * 2);
+  if (player.hunger <= 0) {
+    player.hp = Math.max(0, player.hp - dt * 3);
+    stats.damageTaken += dt * 3;
+  }
+
+  // Light from campfire
+  const inLight = isPlayerInLight();
+  if (!inLight && player.torch <= 0) {
+    // In complete darkness — vulnerble
+  }
+
+  // Herb healing
+  if (player.inv.herb > 0 && player.hp < 70) {
+    // Auto heal with herb
+    player.hp = Math.min(player.maxHp, player.hp + dt * 2);
+  }
+}
+
+function updateStalker(dt) {
+  // Energy regen
+  player.energy = Math.min(player.maxEnergy, player.energy + dt * 4);
+
+  // In light damage
+  if (isPlayerInLight()) {
+    const dmg = dt * 8;
+    player.hp = Math.max(0, player.hp - dmg);
+    stats.damageTaken += dmg;
+  }
+
+  // Melee attack when close to AI (survivor)
+  const dist = Math.hypot(ai.x - player.x, ai.y - player.y);
+  const now = performance.now();
+  if (dist < 32 && (!player.cooldowns._melee || player.cooldowns._melee < now)) {
+    const dmg = DIFF[difficulty].stalkerDamage * 10;
+    ai.hp -= dmg;
+    stats.damageDealt += dmg;
+    player.cooldowns._melee = now + 1200;
+    spawnParticles(ai.x, ai.y, '#a855f7', 6);
+  }
+}
+
+function isPlayerInLight() {
+  // Check campfires
+  for (const cf of campfires) {
+    if (!cf.lit) continue;
+    if (Math.hypot(player.x - cf.x, player.y - cf.y) < cf.radius) return true;
+  }
+  // Flare
+  if (role === 'stalker' && player.flareActive) return true;
+  return false;
+}
+
+// =============================
+// AI LOGIC
+// =============================
+function updateAI(dt) {
+  if (ai.stunned > 0 || ai.attackCooldown > 0) {
+    ai.attackCooldown = Math.max(0, ai.attackCooldown - dt);
+    return;
+  }
+
+  const diff = DIFF[difficulty];
+  const dist = Math.hypot(ai.x - player.x, ai.y - player.y);
+
+  if (role === 'survivor') {
+    // AI is the Stalker
+    const playerVisible = isPlayerVisibleToStalker();
+
+    if (playerVisible) {
+      ai.lastSeenX = player.x; ai.lastSeenY = player.y;
+      ai.alertLevel = Math.min(1, ai.alertLevel + dt * 0.5 + diff.aiAggression * 0.3);
+    } else {
+      ai.alertLevel = Math.max(0, ai.alertLevel - dt * 0.15);
+    }
+
+    if (ai.alertLevel > 0.3) {
+      // Chase
+      const tx = ai.lastSeenX >= 0 ? ai.lastSeenX : player.x + (Math.random()-0.5)*80;
+      const ty = ai.lastSeenY >= 0 ? ai.lastSeenY : player.y + (Math.random()-0.5)*80;
+      const dx = tx - ai.x, dy = ty - ai.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 5) {
+        ai.x += (dx/d) * diff.stalkerSpeed * (1 + ai.alertLevel * 0.4);
+        ai.y += (dy/d) * diff.stalkerSpeed * (1 + ai.alertLevel * 0.4);
+      }
+      // Attack
+      if (dist < 35) {
+        const dmg = diff.stalkerDamage * 12;
+        player.hp -= dmg;
+        stats.damageTaken += dmg;
+        ai.attackCooldown = 1.5;
+        spawnParticles(player.x, player.y, '#ef4444', 6);
+        addEvent(`💥 Stalker attacks! -${Math.round(dmg)}hp`);
+      }
+    } else {
+      // Wander
+      ai.wanderTimer -= dt;
+      if (ai.wanderTimer <= 0) {
+        ai.targetX = 60 + Math.random() * (CANVAS_W - 120);
+        ai.targetY = 60 + Math.random() * (CANVAS_H - 120);
+        ai.wanderTimer = 2 + Math.random() * 3;
+      }
+      const dx = ai.targetX - ai.x, dy = ai.targetY - ai.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 5) { ai.x += (dx/d) * 1; ai.y += (dy/d) * 1; }
+    }
+  } else {
+    // AI is the Survivor — tries to survive
+    // Move toward nearest campfire
+    let targetCf = null, minD = Infinity;
+    for (const cf of campfires) {
+      if (!cf.lit) continue;
+      const d = Math.hypot(cf.x - ai.x, cf.y - ai.y);
+      if (d < minD) { minD = d; targetCf = cf; }
+    }
+    if (targetCf && minD > 60) {
+      const dx = targetCf.x - ai.x, dy = targetCf.y - ai.y;
+      const d = Math.hypot(dx, dy);
+      ai.x += (dx/d) * 1.2;
+      ai.y += (dy/d) * 1.2;
+    } else {
+      // Flee from player
+      if (dist < 200) {
+        const dx = ai.x - player.x, dy = ai.y - player.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 0) { ai.x += (dx/d) * 1.8; ai.y += (dy/d) * 1.8; }
+      } else {
+        ai.wanderTimer -= dt;
+        if (ai.wanderTimer <= 0) {
+          ai.targetX = 60 + Math.random()*(CANVAS_W-120);
+          ai.targetY = 60 + Math.random()*(CANVAS_H-120);
+          ai.wanderTimer = 3;
+        }
+        const dx = ai.targetX - ai.x, dy = ai.targetY - ai.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 5) { ai.x += (dx/d)*0.8; ai.y += (dy/d)*0.8; }
+      }
+    }
+    ai.x = Math.max(14, Math.min(CANVAS_W-14, ai.x));
+    ai.y = Math.max(14, Math.min(CANVAS_H-14, ai.y));
+  }
+
+  ai.x = Math.max(14, Math.min(CANVAS_W-14, ai.x));
+  ai.y = Math.max(14, Math.min(CANVAS_H-14, ai.y));
+}
+
+function isPlayerVisibleToStalker() {
+  if (player.hidden) return false;
+  // Check if player is in a lit area and stalker can see them
+  const dist = Math.hypot(ai.x - player.x, ai.y - player.y);
+  if (dist > 300) return false;
+  if (player.torch > 0) return dist < 250; // Light is visible
+  return dist < 100; // Only very close without torch
+}
+
+// =============================
+// RENDER
+// =============================
+function render() {
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // Sky/background
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+  skyGrad.addColorStop(0, '#050810');
+  skyGrad.addColorStop(1, '#0a0d0a');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Draw stars
+  drawStarsBg();
+
+  // Ground
+  const groundGrad = ctx.createLinearGradient(0, H*0.55, 0, H);
+  groundGrad.addColorStop(0, '#0a0c08');
+  groundGrad.addColorStop(1, '#060806');
+  ctx.fillStyle = groundGrad;
+  ctx.fillRect(0, H*0.55, W, H*0.45);
+
+  // Ground texture dots
+  ctx.fillStyle = 'rgba(255,255,255,0.015)';
+  for (let i = 0; i < 200; i++) {
+    const gx = (i * 73) % W, gy = H*0.55 + (i * 37) % (H*0.45);
+    ctx.fillRect(gx, gy, 2, 1);
+  }
+
+  // Hide spots
+  for (const hs of hideSpots) drawHideSpot(hs);
+
+  // Campfire glow first
+  for (const cf of campfires) if (cf.lit) drawCampfireGlow(cf);
+
+  // Resources
+  for (const r of resources) if (!r.collected) drawResource(r);
+
+  // Traps
+  for (const t of traps) drawTrap(t);
+
+  // Campfire bodies
+  for (const cf of campfires) drawCampfire(cf);
+
+  // Trees
+  drawForestBorder();
+
+  // Particles
+  for (const p of particles) drawParticle(p);
+
+  // AI character
+  drawCharacter(ai, role === 'survivor' ? 'stalker' : 'survivor', false);
+
+  // Player character
+  drawCharacter(player, role, true);
+
+  // Fog of war
+  if (role === 'survivor') drawFogOfWar();
+}
+
+let starPositions = null;
+function drawStarsBg() {
+  if (!starPositions) {
+    starPositions = [];
+    for (let i = 0; i < 60; i++) {
+      starPositions.push({ x: Math.random()*CANVAS_W, y: Math.random()*CANVAS_H*0.5, r: Math.random()*1.5+0.3, a: Math.random() });
+    }
+  }
+  for (const s of starPositions) {
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(255,255,255,${0.3+s.a*0.7})`;
+    ctx.fill();
+  }
+}
+
+function drawHideSpot(hs) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(20,40,20,0.85)';
+  ctx.beginPath();
+  ctx.ellipse(hs.x, hs.y, hs.w, hs.h, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(50,100,50,0.5)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.font = '20px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('🌿', hs.x, hs.y);
+  ctx.restore();
+}
+
+function drawCampfireGlow(cf) {
+  const flicker = 0.8 + Math.sin(Date.now()*0.01)*0.2;
+  const grad = ctx.createRadialGradient(cf.x, cf.y, 0, cf.x, cf.y, cf.radius * flicker);
+  grad.addColorStop(0, 'rgba(255,160,50,0.25)');
+  grad.addColorStop(0.4, 'rgba(255,100,20,0.12)');
+  grad.addColorStop(1, 'rgba(255,80,0,0)');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(cf.x, cf.y, cf.radius * flicker, 0, Math.PI*2);
+  ctx.fill();
+}
+
+function drawCampfire(cf) {
+  // Logs
+  ctx.save();
+  ctx.fillStyle = '#3d1a00';
+  ctx.beginPath(); ctx.ellipse(cf.x, cf.y+6, 16, 5, Math.PI*0.3, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(cf.x, cf.y+6, 16, 5, -Math.PI*0.3, 0, Math.PI*2); ctx.fill();
+
+  if (cf.lit) {
+    const t = Date.now() * 0.005;
+    // Flames
+    for (let i = 0; i < 5; i++) {
+      const fx = cf.x + Math.sin(t + i*1.2)*6;
+      const h = 12 + Math.sin(t*1.3 + i)*5;
+      const grad = ctx.createLinearGradient(fx, cf.y, fx, cf.y - h);
+      grad.addColorStop(0, 'rgba(255,60,0,0.9)');
+      grad.addColorStop(0.5, 'rgba(255,150,0,0.7)');
+      grad.addColorStop(1, 'rgba(255,220,50,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.ellipse(fx, cf.y - h/2, 4+Math.random()*2, h/2, 0, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.font = '16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🔥', cf.x, cf.y - 2);
+  } else {
+    ctx.font = '14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.fillText('💨', cf.x, cf.y);
+  }
+  ctx.restore();
+}
+
+function drawResource(r) {
+  ctx.save();
+  ctx.font = '20px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  // Subtle glow
+  ctx.shadowColor = '#fbbf24';
+  ctx.shadowBlur = 8;
+  ctx.fillText(r.emoji, r.x, r.y);
+  ctx.restore();
+}
+
+function drawTrap(t) {
+  ctx.save();
+  if (!t.triggered) {
+    ctx.font = '16px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🪤', t.x, t.y);
+  } else {
+    ctx.font = '18px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('💥', t.x, t.y);
+  }
+  ctx.restore();
+}
+
+function drawCharacter(ch, charRole, isPlayer) {
+  ctx.save();
+  const x = ch.x, y = ch.y;
+
+  if (charRole === 'survivor') {
+    // Torch light
+    if (isPlayer && player.torch > 0) {
+      const torchRad = 80 + (player.torch/100)*60;
+      const torchGrad = ctx.createRadialGradient(x, y, 0, x, y, torchRad);
+      torchGrad.addColorStop(0, 'rgba(255,200,80,0.12)');
+      torchGrad.addColorStop(0.5, 'rgba(255,150,50,0.06)');
+      torchGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = torchGrad;
+      ctx.beginPath(); ctx.arc(x, y, torchRad, 0, Math.PI*2); ctx.fill();
+    }
+    if (isPlayer && player.flareActive) {
+      const fGrad = ctx.createRadialGradient(x, y, 0, x, y, 180);
+      fGrad.addColorStop(0, 'rgba(255,255,100,0.35)');
+      fGrad.addColorStop(1, 'rgba(255,200,0,0)');
+      ctx.fillStyle = fGrad;
+      ctx.beginPath(); ctx.arc(x, y, 180, 0, Math.PI*2); ctx.fill();
+    }
+
+    // Body
+    ctx.fillStyle = isPlayer ? '#92400e' : '#7c3aed';
+    ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI*2); ctx.fill();
+    // Head
+    ctx.fillStyle = isPlayer ? '#d97706' : '#a855f7';
+    ctx.beginPath(); ctx.arc(x, y-10, 8, 0, Math.PI*2); ctx.fill();
+    // Torch
+    ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🔦', x+10, y-8);
+
+    // Stunned indicator
+    if (ch.stunned > 0) { ctx.font = '14px sans-serif'; ctx.fillText('⭐', x, y-22); }
+
+    // Hidden indicator
+    if (ch.hidden) {
+      ctx.strokeStyle = 'rgba(50,200,50,0.6)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4,4]);
+      ctx.beginPath(); ctx.arc(x, y, 16, 0, Math.PI*2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  } else {
+    // Stalker
+    const inLight = isPlayerInLight();
+    const isStlker = (charRole === 'stalker');
+    const alpha = (isStlker && isPlayer && !inLight) ? 0.6 : 1;
+
+    // Shadow aura
+    const shadowGrad = ctx.createRadialGradient(x, y, 0, x, y, 30);
+    shadowGrad.addColorStop(0, `rgba(100,20,150,${0.5*alpha})`);
+    shadowGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = shadowGrad;
+    ctx.beginPath(); ctx.arc(x, y, 30, 0, Math.PI*2); ctx.fill();
+
+    ctx.globalAlpha = alpha;
+    // Body — monster shape
+    ctx.fillStyle = '#1a0030';
+    ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI*2); ctx.fill();
+    // Eye glow
+    ctx.fillStyle = '#a855f7';
+    ctx.beginPath(); ctx.arc(x-4, y-3, 3, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x+4, y-3, 3, 0, Math.PI*2); ctx.fill();
+    // Tendrils
+    ctx.strokeStyle = `rgba(168,85,247,${0.6*alpha})`;
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 4; i++) {
+      const angle = (i/4)*Math.PI*2 + Date.now()*0.003;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.cos(angle)*20, y + Math.sin(angle)*20);
+      ctx.stroke();
+    }
+    if (player.rageModeActive && isPlayer) {
+      ctx.strokeStyle = 'rgba(255,0,0,0.8)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, y, 18, 0, Math.PI*2); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    if (ch.stunned > 0) { ctx.font = '14px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('⭐', x, y-24); }
+  }
+
+  // HP bar above character
+  if (!isPlayer || true) {
+    const bw = 30, bh = 4, bx = x - bw/2, by = y - 22;
+    const hpPct = ch.hp / ch.maxHp;
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.fillStyle = hpPct > 0.5 ? '#4ade80' : hpPct > 0.25 ? '#facc15' : '#ef4444';
+    ctx.fillRect(bx, by, bw * hpPct, bh);
+  }
+
+  ctx.restore();
+}
+
+function drawParticle(p) {
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, p.life);
+  ctx.fillStyle = p.color;
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawForestBorder() {
+  // Left and right tree walls
+  const treeEmojis = ['🌲','🌳','🌲'];
+  ctx.font = '28px sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  for (let i = 0; i < 10; i++) {
+    const y = 30 + i * 60;
+    ctx.fillText(treeEmojis[i%3], 20, y);
+    ctx.fillText(treeEmojis[(i+1)%3], CANVAS_W-15, y);
+  }
+  // Top row
+  for (let i = 0; i < 18; i++) {
+    ctx.fillText(treeEmojis[i%3], 40 + i*52, 35);
+  }
+}
+
+function drawFogOfWar() {
+  // Create darkness with holes for torchlight and campfires
+  fowCtx.clearRect(0, 0, fowCanvas.width, fowCanvas.height);
+  fowCtx.fillStyle = 'rgba(0,0,0,0.82)';
+  fowCtx.fillRect(0, 0, fowCanvas.width, fowCanvas.height);
+
+  fowCtx.globalCompositeOperation = 'destination-out';
+
+  // Campfire light holes
+  // Campfire light holes (enhanced)
+for (let i = 0; i < campfires.length; i++) {
+  const cf = campfires[i];
+  if (!cf.lit) continue;
+
+  // Unique flicker per fire
+  const flicker = Math.sin(Date.now() * 0.006 + i * 10) * 0.2;
+  const flickerR = cf.radius * (0.85 + flicker);
+
+  // Gradient (warm fire glow)
+  const grad = fowCtx.createRadialGradient(
+    cf.x, cf.y, 0,
+    cf.x, cf.y, flickerR
+  );
+
+  grad.addColorStop(0, 'rgba(255, 220, 150, 1)');
+  grad.addColorStop(0.4, 'rgba(255, 180, 80, 0.8)');
+  grad.addColorStop(0.7, 'rgba(255, 120, 40, 0.4)');
+  grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+  fowCtx.fillStyle = grad;
+  fowCtx.beginPath();
+  fowCtx.arc(cf.x, cf.y, flickerR, 0, Math.PI * 2);
+  fowCtx.fill();
+}
+
+  // Torch hole (player)
+  if (player.torch > 0) {
+    const torchR = 60 + (player.torch/100)*70;
+    const grad = fowCtx.createRadialGradient(player.x, player.y, 0, player.x, player.y, torchR);
+    grad.addColorStop(0, 'rgba(255,255,255,0.95)');
+    grad.addColorStop(0.5, 'rgba(255,255,255,0.6)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    fowCtx.fillStyle = grad;
+    fowCtx.beginPath(); fowCtx.arc(player.x, player.y, torchR, 0, Math.PI*2); fowCtx.fill();
+  }
+
+  // Flare hole
+  if (player.flareActive) {
+    const grad = fowCtx.createRadialGradient(player.x, player.y, 0, player.x, player.y, 180);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    fowCtx.fillStyle = grad;
+    fowCtx.beginPath(); fowCtx.arc(player.x, player.y, 180, 0, Math.PI*2); fowCtx.fill();
+  }
+
+  fowCtx.globalCompositeOperation = 'source-over';
+}
+
+// =============================
+// HUD UPDATES
+// =============================
+function updateBars() {
+  const hpEl = document.getElementById('bar-hp');
+  if (hpEl) {
+    const pct = (player.hp/player.maxHp)*100;
+    hpEl.style.width = pct + '%';
+    hpEl.classList.toggle('low', pct < 30);
+  }
+  if (role === 'survivor') {
+    const hu = document.getElementById('bar-hunger');
+    if (hu) hu.style.width = player.hunger + '%';
+    const to = document.getElementById('bar-torch');
+    if (to) to.style.width = player.torch + '%';
+  } else {
+    const en = document.getElementById('bar-energy');
+    if (en) en.style.width = player.energy + '%';
+  }
+}
+
+function updateTimer() {
+  const mins = Math.floor(timeLeft / 60);
+  const secs = Math.floor(timeLeft % 60);
+  const el = document.getElementById('hud-timer');
+  el.textContent = `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+  el.classList.toggle('danger', timeLeft < 30);
+}
+
+function updateCooldownBtns() {
+  const now = performance.now();
+  const map = role === 'survivor'
+    ? { 'btn-gather':'gather', 'btn-trap':'trap', 'btn-eat':'eat', 'btn-battery':'battery', 'btn-hide':'hide', 'btn-flare':'flare' }
+    : { 'btn-lunge':'lunge', 'btn-shadowstep':'shadowStep', 'btn-shriek':'shriek', 'btn-extinguish':'extinguish', 'btn-rage':'rage' };
+  for (const [btnId, cd] of Object.entries(map)) {
+    const btn = document.getElementById(btnId);
+    if (!btn) continue;
+    const ready = !player.cooldowns[cd] || player.cooldowns[cd] < now;
+    btn.disabled = !ready;
+    const rem = ready ? '' : ` (${Math.ceil((player.cooldowns[cd]-now)/1000)}s)`;
+    const labels = {
+      gather:'🌾 Gather [G]', trap:'🪤 Set Trap [T]', eat:'🍖 Eat [E]', battery:'🔋 Recharge [R]', hide:'🌿 Hide [H]', flare:'🌟 Flare [F]',
+      lunge:'⚡ Lunge [G]', shadowStep:'🌑 Shadow Step [T]', shriek:'💀 Shriek [E]', extinguish:'🕯️ Extinguish [R]', rage:'🔴 Dark Rage [H]',
+    };
+    btn.textContent = (labels[cd] || cd) + rem;
+  }
+}
+
+// =============================
+// PARTICLES
+// =============================
+function spawnParticles(x, y, color, count) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 1 + Math.random() * 2;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 1,
+      size: 3 + Math.random() * 4,
+      color,
+      life: 0.8 + Math.random() * 0.5,
+    });
+  }
+}
+
+// =============================
+// EVENTS
+// =============================
+function addEvent(msg) {
+  const log = document.getElementById('event-log');
+  if (!log) return;
+  const el = document.createElement('div');
+  el.className = 'event-msg';
+  el.textContent = msg;
+  log.appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+// =============================
+// END GAME
+// =============================
+function endGame(win, reason) {
+  gameRunning = false;
+  cancelAnimationFrame(animId);
+  removeListeners();
+
+  const badge = win ? '🏆' : '💀';
+  let title = '', flavor = '';
+
+  if (role === 'survivor') {
+    if (win && reason === 'survived') { title = 'DAWN BREAKS!'; flavor = 'You endured the night. The light finally came. The shadows retreated... this time.'; }
+    else if (win && reason === 'stalker_killed') { title = 'STALKER SLAIN!'; flavor = 'You turned the hunted into the hunter. The monster fell to your traps and courage.'; }
+    else if (reason === 'killed') { title = 'CONSUMED BY SHADOW'; flavor = 'The darkness took you. Your torch flickered out, and the hunter found its prey.'; }
+    else { title = 'DARKNESS WINS'; flavor = 'You couldn\'t outlast the eternal night. The forest claimed another soul.'; }
+  } else {
+    if (win && reason === 'prey_killed') { title = 'PREY CONSUMED!'; flavor = 'The Survivor\'s flame was snuffed out. You are the apex predator of the dark.'; }
+    else if (reason === 'timeout') { title = 'DAWN DEFEATED YOU'; flavor = 'The sun rose before your hunt was complete. Light burns away the shadow...'; }
+    else { title = 'SHADOW FALLS'; flavor = 'The Survivor\'s light and cunning proved stronger. Your darkness fades at dawn.'; }
+  }
+
+  document.getElementById('end-badge').textContent = badge;
+  const titleEl = document.getElementById('end-title');
+  titleEl.textContent = title;
+  titleEl.className = 'end-title ' + (win ? 'win' : 'lose');
+  document.getElementById('end-flavor').textContent = flavor;
+
+  const timeAlive = Math.floor(stats.timeAlive);
+  const survived = NIGHT_DURATION - Math.floor(timeLeft);
+  document.getElementById('end-stats').innerHTML = `
+    <div class="end-stat"><div class="stat-val">${timeAlive}s</div><div class="stat-lbl">Time Survived</div></div>
+    <div class="end-stat"><div class="stat-val">${stats.resourcesGathered}</div><div class="stat-lbl">Resources Gathered</div></div>
+    <div class="end-stat"><div class="stat-val">${Math.round(stats.damageDealt)}</div><div class="stat-lbl">Damage Dealt</div></div>
+    <div class="end-stat"><div class="stat-val">${stats.trapsSet}</div><div class="stat-lbl">Traps Set</div></div>
+  `;
+
+  showScreen('end-screen');
+}
+
+function goTitle() { showScreen('title-screen'); }
+function switchRole() { role = role === 'survivor' ? 'stalker' : 'survivor'; selectRole(role); startGame(); }
+
+// =============================
+// INPUT
+// =============================
+function startListeners() {
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+  canvas.addEventListener('click', onCanvasClick);
+  canvas.addEventListener('mousemove', onMouseMove);
+  canvas.addEventListener('touchstart', onTouchStart, { passive: true });
+}
+
+function removeListeners() {
+  window.removeEventListener('keydown', onKeyDown);
+  window.removeEventListener('keyup', onKeyUp);
+  if (canvas) {
+    canvas.removeEventListener('click', onCanvasClick);
+    canvas.removeEventListener('mousemove', onMouseMove);
+    canvas.removeEventListener('touchstart', onTouchStart);
+  }
+}
+
+function onKeyDown(e) { keys[e.key] = true; }
+function onKeyUp(e) { keys[e.key] = false; }
+
+function onMouseMove(e) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  mouseX = (e.clientX - rect.left) * scaleX;
+  mouseY = (e.clientY - rect.top) * scaleY;
+}
+
+function onCanvasClick(e) {
+  if (!gameRunning) return;
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const tx = (e.clientX - rect.left) * scaleX;
+  const ty = (e.clientY - rect.top) * scaleY;
+  // Move toward click
+  const dx = tx - player.x, dy = ty - player.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 5) return;
+  // Set simple target
+  player._clickTargetX = tx;
+  player._clickTargetY = ty;
+}
+
+function onTouchStart(e) {
+  const touch = e.touches[0];
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  player._clickTargetX = (touch.clientX - rect.left) * scaleX;
+  player._clickTargetY = (touch.clientY - rect.top) * scaleY;
+}
+
+
+
+// =============================
+// SCREEN HELPERS
+// =============================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// =============================
+// RESIZE + INIT
+// =============================
+function setupCanvas() {
+  canvas = document.getElementById('game-canvas');
+  fowCanvas = document.getElementById('fow-canvas');
+  ctx = canvas.getContext('2d');
+  fowCtx = fowCanvas.getContext('2d');
+
+  function resize() {
+    canvas.width = CANVAS_W;
+    canvas.height = CANVAS_H;
+    fowCanvas.width = CANVAS_W;
+    fowCanvas.height = CANVAS_H;
+
+    const W = window.innerWidth, H = window.innerHeight;
+    const scale = Math.min(W/CANVAS_W, H/CANVAS_H);
+    const styleW = CANVAS_W * scale, styleH = CANVAS_H * scale;
+    const left = (W - styleW) / 2, top = (H - styleH) / 2;
+
+    [canvas, fowCanvas].forEach(c => {
+      c.style.width = styleW + 'px';
+      c.style.height = styleH + 'px';
+      c.style.left = left + 'px';
+      c.style.top = top + 'px';
+      c.style.position = 'absolute';
+    });
+  }
+
+  resize();
+  window.addEventListener('resize', resize);
+}
+
+window.onload = () => {
+  initStars();
+  setupCanvas();
+  selectRole('survivor');
+};
+</script>
+</body>
+</html>
